@@ -23,9 +23,23 @@ if ! /bin/zsh $NA/ensure_browser.sh "$LOG"; then
 fi
 
 # 1) クラウド生成の最新記事を取得（クラウドを正として強制同期）
-cd $KIT && git fetch origin >> $LOG 2>&1 && git reset --hard origin/main >> $LOG 2>&1
+#    途中で止まったrebaseが残っていたら先に片づける（2026-12-16〜25、これが残って反応データが10日届かなかった）
+cd $KIT
+if [ -d .git/rebase-merge ] || [ -d .git/rebase-apply ]; then
+  echo "[git] 途中で止まったrebaseを片づける" >> $LOG
+  git branch -f "backup/stuck-$(date +%Y%m%d-%H%M)" "$(cat .git/rebase-merge/orig-head 2>/dev/null || git rev-parse HEAD)" >> $LOG 2>&1
+  git rebase --quit >> $LOG 2>&1
+fi
+git fetch origin >> $LOG 2>&1 && git checkout -q -f -B main origin/main >> $LOG 2>&1
 
 gnet () { git -c http.lowSpeedLimit=1000 -c http.lowSpeedTime=30 "$@"; }
+# 取り込んでからpush。$1=ぶつかった時に残す側（ours=クラウド / theirs=Mac。rebase中は呼び方が逆になる）
+# 失敗したら途中の状態を残さない（残すと次の回から全部失敗する）
+sync_push () {
+  gnet pull -q --rebase -X $1 origin main >> $LOG 2>&1 && gnet push -q origin main >> $LOG 2>&1 && return 0
+  if [ -d .git/rebase-merge ] || [ -d .git/rebase-apply ]; then git rebase --abort >> $LOG 2>&1; fi
+  return 1
+}
 
 # 1.5) クラウドがGeminiの無料枠で書けなかった日は、MacのCodex（ChatGPTサブスク内）で代わりに書く（2026-11-07 masa指示）
 #      クラウドは3:17 JST（=UTCの前日）に動きUTC日付で名前を付けるので、Mac実行時（7:10以降）の対象は「前日」
@@ -46,7 +60,7 @@ if [ -n "$filled" ]; then
   export GIT_TERMINAL_PROMPT=0
   cd $KIT && git add -- "${newfiles[@]}" \
     && git commit -q -m "generate: $D（Gemini不可のためCodexで代行:${filled}）" -- "${newfiles[@]}" \
-    && gnet pull -q --rebase origin main >> $LOG 2>&1 && gnet push -q origin main >> $LOG 2>&1 \
+    && sync_push ours \
     || echo "[codex代行] push失敗（記事はMacに残っていて下の投稿は続ける）" >> $LOG
   echo "ℹ️ note記事: Geminiの無料枠で生成できなかったため、Codexで代わりに書きました（${filled# }・${D}分）。このあと通常どおり下書き保存します。" | $NOTIFY >> $LOG 2>&1
 fi
@@ -92,7 +106,7 @@ if /usr/bin/python3 $KIT/tools/note_stats.py >> $LOG 2>&1; then
   export GIT_TERMINAL_PROMPT=0
   cd $KIT && git add insights/consul_insights.json \
     && { git diff --cached --quiet || git commit -q -m "insights: $(date +%F) note反応データ" -- insights/consul_insights.json; } \
-    && gnet pull -q --rebase origin main >> $LOG 2>&1 && gnet push -q origin main >> $LOG 2>&1 \
+    && sync_push theirs \
     && echo "[insights] 反応データをpush" >> $LOG \
     || echo "[insights] push失敗（次回の実行で再送）" >> $LOG
 else
