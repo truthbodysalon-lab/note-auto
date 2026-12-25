@@ -30,9 +30,11 @@ if [ -d .git/rebase-merge ] || [ -d .git/rebase-apply ]; then
   git branch -f "backup/stuck-$(date +%Y%m%d-%H%M)" "$(cat .git/rebase-merge/orig-head 2>/dev/null || git rev-parse HEAD)" >> $LOG 2>&1
   git rebase --quit >> $LOG 2>&1
 fi
-git fetch origin >> $LOG 2>&1 && git checkout -q -f -B main origin/main >> $LOG 2>&1
-
+# 通信は30秒進まなければ打ち切って1回やり直す（2026-12-25 19:10、Macが途中で眠って取り込みが1時間固まった）
 gnet () { git -c http.lowSpeedLimit=1000 -c http.lowSpeedTime=30 "$@"; }
+{ gnet fetch origin >> $LOG 2>&1 || { echo "[git] 取り込みに失敗→10秒後にやり直す" >> $LOG; sleep 10; gnet fetch origin >> $LOG 2>&1; }; } \
+  && git checkout -q -f -B main origin/main >> $LOG 2>&1
+
 # 取り込んでからpush。$1=ぶつかった時に残す側（ours=クラウド / theirs=Mac。rebase中は呼び方が逆になる）
 # 失敗したら途中の状態を残さない（残すと次の回から全部失敗する）
 sync_push () {
