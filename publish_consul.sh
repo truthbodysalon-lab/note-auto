@@ -30,6 +30,12 @@ fi
 PICK=$(/usr/bin/python3 $NA/publish_paid.py $PROF consul --pick-only 2>&1); echo "$PICK" >> $LOG
 KEY=$(echo "$PICK" | sed -n 's/^PICK //p')
 if [ -z "$KEY" ]; then
+  # 出せる下書きが無い日は1日1回だけ知らせる（今日すでに公開済みの日は知らせない）
+  NF=$NA/.pub_none_consul_$(date +%Y%m%d)
+  if echo "$PICK" | grep -q NO_TARGET && [ ! -f "$NF" ]; then
+    printf 'ℹ️ noteコンサル記事: 今日は有料で出せる下書きがありませんでした。\n\n%s\n\n確認の取れていない数字や、別の人の名前が入った下書きは公開せずに残しています。' "$(echo "$PICK" | grep 本)" | $NOTIFY >> $LOG 2>&1
+    touch "$NF"
+  fi
   echo "[consul] 公開対象なし（待機）" >> $LOG; echo "=== 完了 ===" >> $LOG; exit 0
 fi
 
