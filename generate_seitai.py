@@ -5,6 +5,7 @@
 """
 import os, json, re, time, datetime, glob
 import llm_backend
+from article_model import block as model_block
 
 MODEL = os.environ.get("GEMINI_MODEL", "gemini-2.5-flash")
 ARTICLE_DIR = os.environ.get("ARTICLE_DIR", "articles/seitai")
@@ -112,7 +113,7 @@ def is_title_duplicate(title: str, recent_titles: list) -> bool:
 PROMPT = f"""あなたは整体院トゥルース（新潟県長岡市）の患者向け健康note記事の専門ライターです。
 肩こり・頭痛などに悩む30〜50代女性に向けて、体の仕組みとセルフケアを伝える健康記事を1本書いてください。
 
-【院情報】整体院トゥルース（新潟県長岡市）/ 施術実績13,000人以上 / Google口コミ140件以上（★4.9）
+【院情報】整体院トゥルース（新潟県長岡市）/ 施術実績13,000人以上 / Google口コミ140件以上（★の点数は書かない）
   ※実績の数字はこの2つだけを使う（正本 _shared/official_numbers.md）。改善率・年間施術人数など他の数字は書かない
   公式LINE https://lin.ee/F34x8yz / 商圏:長岡市・見附市・小千谷市・三条市・新潟市
 【正式アクセス情報（末尾で使用・一字一句そのまま。要約・伏せ字化・省略は絶対禁止）】
@@ -155,7 +156,9 @@ PROMPT = f"""あなたは整体院トゥルース（新潟県長岡市）の患�
 「肩こりや頭痛が続いていて、何から始めればいいかわからない」「セルフケアを試しても変わらない、根本から見てほしい」そんな方は、公式LINEから気軽にご相談ください。お体の状態をうかがって、あなたに合った対処をお伝えします。👇 公式LINEはこちら（無料相談受付中）https://lin.ee/F34x8yz 友だち追加後、「note読みました」とメッセージをください。
 【追加リンク】CTAの後に: 🌐公式HP https://body-salon-truth.com/ ／ 🗓ご予約 https://beauty.hotpepper.jp/kr/slnH000596246/?vos=cpahpbprosmaf131118005
 【文字数】4500〜6500字
-Markdown本文のみ出力。前置き不要。冒頭は必ず「# 」で始めること。"""
+【読みやすさ】1段落は1〜2文・80字以内で改行する（スマホで読まれる）。見出しは「## 」「### 」で書く
+【無料記事】このnoteは全部無料。有料記事・メンバーシップ・続きは有料、などの案内は書かない
+Markdown本文のみ出力。前置き不要。冒頭は必ず「# 」で始めること。""" + model_block("note_seitai")
 
 MODELS = [MODEL] + [m for m in ("gemini-3.6-flash", "gemini-3.5-flash", "gemini-3.8-flash", "gemini-3.7-flash", "gemini-2.5-flash") if m != MODEL]
 
