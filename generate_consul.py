@@ -114,11 +114,18 @@ MODELS = [MODEL] + [m for m in ("gemini-3.6-flash", "gemini-3.5-flash", "gemini-
 # 2026-11-07: 指示だけでは直近タイトル（全部「もう〜」型）を真似して型が残ったため、生成後に機械で検査する。
 # 型が残っていたらタイトルだけ作り直す。作り直しに失敗しても記事は止めない
 BAD_TITLE = re.compile(r"月商100万で停滞する整体師が|^「もう|完全手順$")
+# 2026-12-27: 「1回8000円の単発をやめて3ヶ月15万円の継続コース」がほぼ同じ文で何本も出たため、直近30本と似たタイトルも作り直す
+_RECENT30 = [open(f, encoding="utf-8").readline().lstrip("#").strip() for f in sorted(glob.glob(f"{ARTICLE_DIR}/mk_*.md"))[-30:]]
+def _bg(s):
+    s = re.sub(r"\s", "", s); return {s[i:i+2] for i in range(len(s) - 1)}
+def similar_recent(s):
+    a = _bg(s)
+    return next((r for r in _RECENT30 if a and _bg(r) and len(a & _bg(r)) / len(a | _bg(r)) >= 0.5), None)
 
 def fix_title(text):
     head, _, rest = text.partition("\n")
     title = head.lstrip("#").strip()
-    bad = lambda s: bool(BAD_TITLE.search(s)) or (IS_AI and bool(EFFECT.search(s))) or bool(KANSAI.search(s))
+    bad = lambda s: bool(BAD_TITLE.search(s)) or (IS_AI and bool(EFFECT.search(s))) or bool(KANSAI.search(s)) or bool(similar_recent(s))
     if not bad(title) and len(title) <= 50:
         return text
     _tools = [p for p in OFFICE.values() if re.search(p, title)]  # Office名は次回の回し方の判定キーなので落とさない
@@ -128,6 +135,7 @@ def fix_title(text):
 本文の冒頭:
 {rest[:1500]}
 条件: 30〜45字。「もう〜」で始めない。「月商100万で停滞する整体師が」「完全手順」は使わない。具体的な数字／院長の一人称の体験（例: なぜ私の整体院は〜のか）／思い込みをひっくり返す一言（例: 〜は思い込みだった）のどれかを入れる。店名・地名は入れない。誇大表現NG。関西弁は使わない。{"必ず「AI」を含める。" if "AI" in title else ""}{"効果の数字（半分・○倍・○%削減・○時間短縮など）は入れず、手順の数や日数など事実として言える数字にする。" if IS_AI else ""}{"".join(f"「{k}」をそのまま含める。" for k, p in OFFICE.items() if re.search(p, title))}
+直近のタイトル（これらと似た言い回し・同じ数字の組み合わせにしない）: {_RECENT30[-15:]}
 タイトルの文字列だけを1行で出力。"""
     new = (llm_backend.ask_short(ask, MODELS) or "").lstrip("#").strip().strip("\"'*` ")
     if ok(new):

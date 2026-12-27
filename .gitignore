@@ -10,3 +10,6 @@ post_local.err.log
 publish_seitai.log
 publish_seitai.out.log
 publish_seitai.err.log
+publish_consul.log
+publish_consul.out.log
+publish_consul.err.log

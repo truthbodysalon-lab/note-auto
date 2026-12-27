@@ -102,6 +102,14 @@ post_one () {
 post_one seitai "note_*.md" "整体・まぁ"
 post_one consul "mk_*.md" "コンサル・高橋雅英"
 
+# 2.5) 新しく下書きにした記事の本文にイメージ画像を2枚入れる（Codex・2026-12-27 masa指示「タイトルの画像だけでイメージしにくい」）
+#      画像が作れない日は画像なしのまま（記事は止めない）
+for lb in seitai consul; do
+  [ -f $NA/.dead_$lb ] && continue
+  /usr/bin/python3 $NA/images_new_drafts.py $lb "$KIT/articles/$lb" "$KIT/uploaded_${lb}_local.json" >> $LOG 2>&1 \
+    || echo "[$lb] 本文画像の処理でエラー（記事はそのまま）" >> $LOG
+done
+
 # 3) コンサル記事の反応データ（PV・スキ・上位記事の書き出し）を取り、クラウドの生成へ渡す（2026-11-07 masa指示）
 #    generate_consul.py が insights/consul_insights.json を読んで反応の良い記事を参考に書く。失敗しても前回分で生成は続く
 if /usr/bin/python3 $KIT/tools/note_stats.py >> $LOG 2>&1; then
