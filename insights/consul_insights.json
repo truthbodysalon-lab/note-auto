@@ -1,5 +1,5 @@
 {
- "updated_at": "2026-12-28 07:14",
+ "updated_at": "2026-12-28 12:15",
  "all_period": "1926/12/28〜2026/12/28",
  "monthly_period": "2026/11/29〜2026/12/28",
  "score_rule": "PV + スキ×3",
@@ -177,7 +177,7 @@
  ],
  "overused_pattern": {
   "pattern": "「もう〜」——月商100万で停滞する整体師が〜完全手順",
-  "count": 96,
+  "count": 97,
   "avg_score": 9.7,
   "other_count": 62,
   "other_avg_score": 15.6
