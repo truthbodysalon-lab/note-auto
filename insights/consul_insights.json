@@ -1,5 +1,5 @@
 {
- "updated_at": "2027-01-01 12:10",
+ "updated_at": "2027-01-01 19:10",
  "all_period": "1927/01/01〜2027/01/01",
  "monthly_period": "2026/12/02〜2027/01/01",
  "score_rule": "PV + スキ×3",
@@ -140,13 +140,6 @@
  ],
  "worst_monthly": [
   {
-   "key": "ne1468f979648",
-   "title": "「いい施術なのに、なぜか断られる」——整体師・サロン経営者が対面クロージングで9割成約を取り続けた\"売れる会話設計\"の全手順",
-   "pv": 1,
-   "likes": 0,
-   "like_rate": 0.0
-  },
-  {
    "key": "nd02e5002c691",
    "title": "LTV（顧客生涯価値）を最大化する3つの施策——整体院が新規集客より先にやるべきこと",
    "pv": 1,
@@ -173,13 +166,20 @@
    "pv": 1,
    "likes": 0,
    "like_rate": 0.0
+  },
+  {
+   "key": "n2626fb7556b0",
+   "title": "なぜ私の整体院はAIとPowerPointで「資料作成の迷い」が消えたのか",
+   "pv": 1,
+   "likes": 0,
+   "like_rate": 0.0
   }
  ],
  "overused_pattern": {
   "pattern": "「もう〜」——月商100万で停滞する整体師が〜完全手順",
   "count": 97,
   "avg_score": 9.8,
-  "other_count": 65,
-  "other_avg_score": 15.0
+  "other_count": 66,
+  "other_avg_score": 14.8
  }
 }
